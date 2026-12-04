@@ -1,9 +1,10 @@
-name: Deploy Venture Design ke GitHub Pages
+name: Deploy to GitHub Pages
 
 on:
   push:
     branches:
       - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -13,19 +14,19 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Setup Pages
         id: pages
@@ -34,16 +35,16 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build project
+      - name: Build with Vite
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
-          if [ -n "$BASE_PATH" ]; then
-            npx vite build --base="${BASE_PATH}/"
-            find dist -type f \( -name '*.js' -o -name '*.html' \) -exec sed -i "s|\"/src/assets/|\"${BASE_PATH}/src/assets/|g" {} +
-          else
-            npm run build
+          CLEAN_BASE="${BASE_PATH%/}"
+          npx vite build --base="${CLEAN_BASE}/"
+          if [ -n "$CLEAN_BASE" ]; then
+            find dist -type f \( -name '*.js' -o -name '*.html' \) -exec sed -i -E "s|(['\"])/src/assets/|\1${CLEAN_BASE}/src/assets/|g" {} +
           fi
+          cp dist/index.html dist/404.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
